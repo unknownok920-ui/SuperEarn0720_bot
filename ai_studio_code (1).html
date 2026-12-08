@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ইনকাম ও রেফার অ্যাপ</title>
+
+    <!-- মনিট্যাগ (Monetag) রিয়েল অ্যাড স্ক্রিপ্ট -->
+    <script src="https://libtl.com/sdk.js" data-zone="12448198" data-sdk="show_12448198"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+        }
+
+        /* Top Header */
+        .header {
+            background: linear-gradient(135deg, #e2136e, #a00b4d);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            border-bottom-left-radius: 20px;
+            border-bottom-right-radius: 20px;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 19px;
+            margin-bottom: 6px;
+        }
+
+        .logout-btn {
+            position: absolute;
+            right: 15px;
+            top: 15px;
+            background: rgba(255,255,255,0.25);
+            border: none;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .balance-card {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            border-radius: 12px;
+            display: inline-block;
+            backdrop-filter: blur(5px);
+            margin-top: 5px;
+        }
+
+        .balance-card span {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        /* Content Pages */
+        .content {
+            flex: 1;
+            padding: 20px;
+            margin-bottom: 70px;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* Buttons & Forms */
+        .btn {
+            background-color: #e2136e;
+            color: white;
+            border: none;
+            padding: 13px 20px;
+            border-radius: 10px;
+            width: 100%;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 12px;
+            transition: 0.2s;
+        }
+
+        .btn:hover {
+            background-color: #c00f5c;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .card {
+            background: #fff;
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid #e1e4e8;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+        }
+
+        /* Bottom Navigation Bar */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            max-width: 420px;
+            background: #fff;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            border-top: 1px solid #ddd;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 11px;
+            color: #666;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .nav-item.active {
+            color: #e2136e;
+            font-weight: bold;
+        }
+
+        /* Status Badges */
+        .badge {
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+        }
+        .pending { background-color: #f39c12; }
+        .accepted { background-color: #27ae60; }
+        .rejected { background-color: #e74c3c; }
+
+        .timer-box {
+            font-size: 18px;
+            font-weight: bold;
+            color: #e2136e;
+            margin: 8px 0;
+        }
+
+        .refer-code-box {
+            background: #ffe6f0;
+            border: 2px dashed #e2136e;
+            color: #e2136e;
+            font-size: 22px;
+            font-weight: bold;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            letter-spacing: 2px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- Auth View (লগইন ও রেজিস্ট্রেশন) -->
+    <div id="authSection" style="padding: 30px 20px; display: none;">
+        <div style="text-align: center; margin-bottom: 25px;">
+            <h2 style="color: #e2136e;">ইনকাম অ্যাপে স্বাগতম</h2>
+            <p style="color: #666; font-size: 13px; margin-top: 5px;">লগইন করুন অথবা নতুন অ্যাকাউন্ট খুলুন</p>
+        </div>
+
+        <!-- Login Form -->
+        <div id="loginForm">
+            <h3 style="margin-bottom: 15px;">লগইন করুন</h3>
+            <div class="form-group">
+                <label>ইউজারনেম (Username):</label>
+                <input type="text" id="loginUsername" placeholder="ইউজারনেম লিখুন">
+            </div>
+            <div class="form-group">
+                <label>পাসওয়ার্ড (Password):</label>
+                <input type="password" id="loginPassword" placeholder="পাসওয়ার্ড লিখুন">
+            </div>
+            <button class="btn" onclick="handleLogin()">লগইন</button>
+            <p style="text-align: center; margin-top: 15px; font-size: 14px;">
+                নতুন একাউন্ট নেই? <a href="javascript:void(0)" onclick="toggleAuth(false)" style="color: #e2136e; font-weight: bold;">রেজিস্ট্রেশন করুন</a>
+            </p>
+        </div>
+
+        <!-- Register Form -->
+        <div id="registerForm" style="display: none;">
+            <h3 style="margin-bottom: 15px;">রেজিস্ট্রেশন করুন</h3>
+            <div class="form-group">
+                <label>নতুন ইউজারনেম:</label>
+                <input type="text" id="regUsername" placeholder="ইংরেজিতে নাম দিন (যেমন: rahman12)">
+            </div>
+            <div class="form-group">
+                <label>পাসওয়ার্ড:</label>
+                <input type="password" id="regPassword" placeholder="পাসওয়ার্ড দিন">
+            </div>
+            <div class="form-group">
+                <label>বন্ধুর রেফার কোড (থাকলে দিন):</label>
+                <input type="text" id="regReferral" placeholder="কোড দিলে ২ টাকা বোনাস পাবেন">
+            </div>
+            <button class="btn" onclick="handleRegister()">অ্যাকাউন্ট খুলুন</button>
+            <p style="text-align: center; margin-top: 15px; font-size: 14px;">
+                আগে থেকেই অ্যাকাউন্ট আছে? <a href="javascript:void(0)" onclick="toggleAuth(true)" style="color: #e2136e; font-weight: bold;">লগইন করুন</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Main App Section (লগইন করার পর দেখাবে) -->
+    <div id="mainAppSection" style="display: none; flex-direction: column; min-height: 100vh;">
+        <!-- Header -->
+        <div class="header">
+            <button class="logout-btn" onclick="handleLogout()">লগআউট</button>
+            <h1>দৈনিক ইনকাম অ্যাপ</h1>
+            <p style="font-size: 13px;">ব্যবহারকারী: <b id="displayUsername"></b></p>
+            <div class="balance-card">
+                ব্যালেন্স: <span id="balanceText">0.00</span> ৳
+            </div>
+        </div>
+
+        <!-- Content Area -->
+        <div class="content">
+            <!-- 1. হোম পেজ -->
+            <div id="homePage" class="page active">
+                <div class="card">
+                    <h3>📢 ইনকাম করার নিয়ম:</h3>
+                    <ul style="padding-left: 20px; margin-top: 8px; color: #555; font-size: 14px; line-height: 1.6;">
+                        <li>প্রতিটি বিজ্ঞাপন দেখলে পাবেন <b>২ টাকা</b>।</li>
+                        <li>প্রতিটি সফল রেফারে পাবেন <b>৫ টাকা</b>।</li>
+                        <li>রেফার কোড ব্যবহার করে অ্যাকাউন্ট খুললে পাবেন <b>২ টাকা</b>।</li>
+                        <li>সর্বনিম্ন <b>২০০ টাকা</b> হলে বিকাশ একাউন্টে টাকা তুলতে পারবেন।</li>
+                    </ul>
+                </div>
+
+                <div class="card" style="text-align: center;">
+                    <h4>বিজ্ঞাপন দেখে ইনকাম শুরু করুন</h4>
+                    <button class="btn" onclick="navigateTo('adPage')">এড দেখতে যান</button>
+                </div>
+
+                <div class="card" style="text-align: center;">
+                    <h4>বন্ধু ডেকে ৫ টাকা আয় করুন</h4>
+                    <button class="btn" style="background: #27ae60;" onclick="navigateTo('referPage')">রেফার অপশনে যান</button>
+                </div>
+            </div>
+
+            <!-- 2. এড দেখার পেজ -->
+            <div id="adPage" class="page">
+                <div class="card" style="text-align: center;">
+                    <h3>বিজ্ঞাপন দেখুন ও আয় করুন</h3>
+                    <p style="margin: 10px 0; color: #555;">প্রতিটি বিজ্ঞাপন সম্পূর্ণ দেখলে একাউন্টে জমা হবে <b>২.০০ ৳</b></p>
+                    <button class="btn" id="adWatchBtn" onclick="startWatchAd()">বিজ্ঞাপন দেখুন (২ টাকা)</button>
+                </div>
+            </div>
+
+            <!-- 3. রেফার পেজ (বন্ধু ডাকার অপশন) -->
+            <div id="referPage" class="page">
+                <div class="card" style="text-align: center;">
+                    <h3>বন্ধু ডাকুন এবং ইনকাম করুন!</h3>
+                    <p style="color: #666; font-size: 13px; margin-top: 5px;">
+                        আপনার বন্ধুকে আপনার রেফার কোড দিয়ে অ্যাকাউন্ট খুলতে বলুন। আপনি পাবেন <b>৫ টাকা</b> এবং আপনার বন্ধু পাবে <b>২ টাকা</b>!
+                    </p>
+
+                    <div style="margin-top: 15px;">
+                        <small style="color: #333; font-weight: bold;">আপনার রেফার কোড:</small>
+                        <div class="refer-code-box" id="myReferCode">---</div>
+                    </div>
+
+                    <button class="btn" style="background:#2ecc71;" onclick="copyReferCode()">রেফার কোড কপি করুন</button>
+                    
+                    <div style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 10px;">
+                        <p style="font-size: 14px;">আপনার মোট রেফার সংখ্যা: <b id="totalRefers" style="color: #e2136e;">0</b> জন</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. উইথড্র পেজ -->
+            <div id="withdrawPage" class="page">
+                <div class="card">
+                    <h3>বিকাশ উত্তোলন ফরম</h3>
+                    <p style="color: #e2136e; font-size: 12px; margin-bottom: 15px;">* শুধুমাত্র ব্যক্তিগত (Personal) বিকাশ নম্বর গ্রহণযোগ্য। সর্বনিম্ন ২০০ টাকা।</p>
+
+                    <div class="form-group">
+                        <label>ব্যক্তিগত বিকাশ নম্বর:</label>
+                        <input type="number" id="bkashNumber" placeholder="01XXXXXXXXX">
+                    </div>
+
+                    <div class="form-group">
+                        <label>টাকার পরিমাণ:</label>
+                        <input type="number" id="withdrawAmount" placeholder="২০০ বা তার বেশি">
+                    </div>
+
+                    <button class="btn" onclick="handleWithdraw()">উইথড্র রিকোয়েস্ট পাঠান</button>
+                </div>
+            </div>
+
+            <!-- 5. হিস্ট্রি পেজ -->
+            <div id="historyPage" class="page">
+                <h3>উত্তোলনের হিস্ট্রি ও স্ট্যাটাস</h3>
+                <p style="font-size: 12px; color: #777; margin-bottom: 12px;">২৪ ঘণ্টার উল্টো টাইমার চালু থাকবে।</p>
+                <div id="historyList"></div>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <div class="nav-item active" onclick="navigateTo('homePage', this)">🏠<br>হোম</div>
+            <div class="nav-item" onclick="navigateTo('adPage', this)">📺<br>এড</div>
+            <div class="nav-item" onclick="navigateTo('referPage', this)">👥<br>রেফার</div>
+            <div class="nav-item" onclick="navigateTo('withdrawPage', this)">💳<br>উইথড্র</div>
+            <div class="nav-item" onclick="navigateTo('historyPage', this)">📜<br>ইতিহাস</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const USERS_KEY = 'income_app_users';
+    const SESSION_KEY = 'income_app_active_user';
+
+    let users = JSON.parse(localStorage.getItem(USERS_KEY)) || {};
+    let currentUser = localStorage.getItem(SESSION_KEY) || null;
+
+    window.onload = function() {
+        if (currentUser && users[currentUser]) {
+            showApp();
+        } else {
+            showAuth();
+        }
+    };
+
+    function showAuth() {
+        document.getElementById('authSection').style.display = 'block';
+        document.getElementById('mainAppSection').style.display = 'none';
+    }
+
+    function showApp() {
+        document.getElementById('authSection').style.display = 'none';
+        document.getElementById('mainAppSection').style.display = 'flex';
+        document.getElementById('displayUsername').innerText = currentUser;
+        document.getElementById('myReferCode').innerText = users[currentUser].referCode;
+        document.getElementById('totalRefers').innerText = users[currentUser].referCount || 0;
+        updateBalanceUI();
+        navigateTo('homePage');
+    }
+
+    function toggleAuth(isLogin) {
+        document.getElementById('loginForm').style.display = isLogin ? 'block' : 'none';
+        document.getElementById('registerForm').style.display = isLogin ? 'none' : 'block';
+    }
+
+    // রেজিস্ট্রেশন
+    function handleRegister() {
+        const username = document.getElementById('regUsername').value.trim().toLowerCase();
+        const password = document.getElementById('regPassword').value.trim();
+        const refCodeInput = document.getElementById('regReferral').value.trim().toUpperCase();
+
+        if (!username || !password) {
+            alert("ইউজারনেম এবং পাসওয়ার্ড দিন!");
+            return;
+        }
+
+        if (users[username]) {
+            alert("এই ইউজারনেম দিয়ে আগে থেকেই একাউন্ট আছে! অন্য নাম দিন।");
+            return;
+        }
+
+        const newReferCode = 'REF' + Math.floor(1000 + Math.random() * 9000);
+        let startingBalance = 0;
+
+        if (refCodeInput) {
+            let referrerUsername = null;
+            for (let u in users) {
+                if (users[u].referCode === refCodeInput) {
+                    referrerUsername = u;
+                    break;
+                }
+            }
+
+            if (referrerUsername) {
+                users[referrerUsername].balance += 5;
+                users[referrerUsername].referCount = (users[referrerUsername].referCount || 0) + 1;
+                startingBalance = 2;
+                alert("রেফার কোড সফল হয়েছে! আপনি ২ টাকা বোনাস পেয়েছেন এবং বন্ধু ৫ টাকা পেয়েছে।");
+            } else {
+                alert("ভুল রেফার কোড! কোনো বোনাস ছাড়া একাউন্ট তৈরি হচ্ছে।");
+            }
+        }
+
+        users[username] = {
+            username: username,
+            password: password,
+            balance: startingBalance,
+            referCode: newReferCode,
+            referCount: 0,
+            withdrawals: []
+        };
+
+        saveUsers();
+        currentUser = username;
+        localStorage.setItem(SESSION_KEY, currentUser);
+        alert("অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে!");
+        showApp();
+    }
+
+    // লগইন
+    function handleLogin() {
+        const username = document.getElementById('loginUsername').value.trim().toLowerCase();
+        const password = document.getElementById('loginPassword').value.trim();
+
+        if (!users[username] || users[username].password !== password) {
+            alert("ভুল ইউজারনেম অথবা পাসওয়ার্ড!");
+            return;
+        }
+
+        currentUser = username;
+        localStorage.setItem(SESSION_KEY, currentUser);
+        alert("লগইন সফল হয়েছে!");
+        showApp();
+    }
+
+    // লগআউট
+    function handleLogout() {
+        currentUser = null;
+        localStorage.removeItem(SESSION_KEY);
+        showAuth();
+    }
+
+    function saveUsers() {
+        localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    }
+
+    function updateBalanceUI() {
+        if (!currentUser || !users[currentUser]) return;
+        document.getElementById('balanceText').innerText = users[currentUser].balance.toFixed(2);
+        saveUsers();
+    }
+
+    function navigateTo(pageId, element) {
+        document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+
+        if (element) {
+            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+            element.classList.add('active');
+        }
+
+        if (pageId === 'historyPage') {
+            renderHistory();
+        }
+        if (pageId === 'referPage') {
+            document.getElementById('myReferCode').innerText = users[currentUser].referCode;
+            document.getElementById('totalRefers').innerText = users[currentUser].referCount || 0;
+        }
+    }
+
+    function copyReferCode() {
+        const code = users[currentUser].referCode;
+        navigator.clipboard.writeText(code).then(() => {
+            alert("রেফার কোড কপি হয়েছে: " + code);
+        }).catch(() => {
+            alert("আপনার রেফার কোড: " + code);
+        });
+    }
+
+    // -------------------------------------------------------------
+    // রিয়েল মনিট্যাগ (Monetag) অ্যাড শো ফাংশন
+    // -------------------------------------------------------------
+    function startWatchAd() {
+        const btn = document.getElementById('adWatchBtn');
+
+        // চেক করা হচ্ছে মনিট্যাগ SDK ঠিকমতো লোড হয়েছে কিনা
+        if (typeof show_12448198 === 'function') {
+            btn.innerText = "বিজ্ঞাপন লোড হচ্ছে...";
+            btn.disabled = true;
+
+            // অ্যাড চালু করা
+            show_12448198().then(() => {
+                // অ্যাড সম্পূর্ণ সফলভাবে দেখা হলে ব্যালেন্স ২ টাকা বাড়বে
+                users[currentUser].balance += 2;
+                updateBalanceUI();
+                alert("অভিনন্দন! সম্পূর্ণ বিজ্ঞাপনটি দেখার জন্য ২ টাকা যোগ করা হয়েছে।");
+            }).catch((err) => {
+                alert("বিজ্ঞাপন লোড হতে সমস্যা হয়েছে অথবা আপনি সম্পূর্ণ দেখার আগেই কেটে দিয়েছেন!");
+            }).finally(() => {
+                btn.innerText = "বিজ্ঞাপন দেখুন (২ টাকা)";
+                btn.disabled = false;
+            });
+        } else {
+            alert("বিজ্ঞাপন লোড হচ্ছে, অনুগ্রহ করে ২-৩ সেকেন্ড পর আবার ক্লিক করুন অথবা কোনো অ্যাড-ব্লকার থাকলে বন্ধ করুন।");
+        }
+    }
+
+    // উইথড্র ফাংশন
+    function handleWithdraw() {
+        const number = document.getElementById('bkashNumber').value.trim();
+        const amount = parseFloat(document.getElementById('withdrawAmount').value);
+        const user = users[currentUser];
+
+        if (!number || number.length < 11) {
+            alert("সঠিক ১১ ডিজিটের বিকাশ পার্সোনাল নম্বর দিন!");
+            return;
+        }
+
+        if (isNaN(amount) || amount < 200) {
+            alert("আপনি সর্বনিম্ন ২০০ টাকা উইথড্র করতে পারবেন!");
+            return;
+        }
+
+        if (amount > user.balance) {
+            alert("আপনার একাউন্টে পর্যাপ্ত ব্যালেন্স নেই!");
+            return;
+        }
+
+        user.balance -= amount;
+        updateBalanceUI();
+
+        const requestTime = Date.now();
+        const expireTime = requestTime + (24 * 60 * 60 * 1000);
+
+        const newRequest = {
+            id: 'TXN' + Math.floor(100000 + Math.random() * 900000),
+            number: number,
+            amount: amount,
+            requestTime: requestTime,
+            expireTime: expireTime,
+            status: 'পেন্ডিং'
+        };
+
+        if (!user.withdrawals) user.withdrawals = [];
+        user.withdrawals.unshift(newRequest);
+        saveUsers();
+
+        document.getElementById('bkashNumber').value = '';
+        document.getElementById('withdrawAmount').value = '';
+
+        alert("উইথড্র রিকোয়েস্ট জমা হয়েছে! ২৪ ঘণ্টার কাউন্টডাউন শুরু হয়েছে।");
+        navigateTo('historyPage');
+    }
+
+    // হিস্ট্রি রেন্ডার
+    function renderHistory() {
+        const container = document.getElementById('historyList');
+        container.innerHTML = '';
+        const list = users[currentUser].withdrawals || [];
+
+        if (list.length === 0) {
+            container.innerHTML = '<p style="text-align: center; color: #888;">কোনো উইথড্র ইতিহাস পাওয়া যায়নি।</p>';
+            return;
+        }
+
+        list.forEach((item, index) => {
+            const card = document.createElement('div');
+            card.className = 'card';
+
+            let badgeClass = 'pending';
+            if (item.status === 'অনুমোদিত') badgeClass = 'accepted';
+            if (item.status === 'বাতিল') badgeClass = 'rejected';
+
+            card.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <b>${item.id}</b>
+                    <span class="badge ${badgeClass}">${item.status}</span>
+                </div>
+                <p style="margin: 5px 0;">বিকাশ নম্বর: <b>${item.number}</b></p>
+                <p>পরিমাণ: <b>${item.amount} ৳</b></p>
+                
+                ${item.status === 'পেন্ডিং' ? `
+                    <div style="margin-top: 10px; border-top: 1px dashed #ddd; padding-top: 8px;">
+                        <small>সময় বাকি (২৪ ঘণ্টার রিভার্স টাইমার):</small>
+                        <div class="timer-box" id="timer-${index}">গণনা হচ্ছে...</div>
+                    </div>
+                ` : ''}
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    // ২৪ ঘণ্টার রিভার্স টাইমার
+    setInterval(() => {
+        if (!currentUser || !users[currentUser] || !users[currentUser].withdrawals) return;
+        users[currentUser].withdrawals.forEach((item, index) => {
+            if (item.status === 'পেন্ডিং') {
+                const timerElem = document.getElementById(`timer-${index}`);
+                if (timerElem) {
+                    const now = Date.now();
+                    const distance = item.expireTime - now;
+
+                    if (distance <= 0) {
+                        timerElem.innerText = "২৪ ঘণ্টা সমাপ্ত (পর্যালোচনায়)";
+                    } else {
+                        const hours = Math.floor((distance / (1000 * 60 * 60)));
+                        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+                        timerElem.innerText = `${hours}ঘণ্টা ${minutes}মি. ${seconds}সে.`;
+                    }
+                }
+            }
+        });
+    }, 1000);
+</script>
+
+</body>
+</html>
